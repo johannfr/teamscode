@@ -5,7 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "notify2>=0.3.1",
+    "notify-py>=0.3.43",
     "pyclip>=0.7.0",
     "python-dotenv>=1.1.1",
 ]

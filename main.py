@@ -6,9 +6,9 @@ from email.header import decode_header
 from email.utils import parsedate_to_datetime
 from os import getenv
 
-import notify2
 import pyclip
 from dotenv import load_dotenv
+from notifypy import Notify
 
 load_dotenv()
 USERNAME = getenv("IMAP_USERNAME")
@@ -117,11 +117,11 @@ def get_latest_email_body_by_subject(username, password, server, subject):
 
 # --- Main Execution ---
 if __name__ == "__main__":
-    notify2.init("Code")
-    notification_title = "Teams Code"
-    n = notify2.Notification(notification_title, "Checking for new emails...")
-    n.set_urgency(notify2.URGENCY_NORMAL)
-    n.show()
+    notification = Notify()
+    notification.title = "Teams Code"
+    notification.message = "Fetching code..."
+    notification.icon = "icon.png"
+    notification.send()
     body, email_datetime = get_latest_email_body_by_subject(
         USERNAME, IMAP_PASSWORD, IMAP_SERVER, SEARCH_SUBJECT
     )
@@ -130,15 +130,8 @@ if __name__ == "__main__":
         if match:
             code = match.group(1)
             pyclip.copy(code)
-            n.update(
-                notification_title,
-                f"{email_datetime.astimezone().strftime('%a, %b %-d, %H:%M:%S')}: {code}",
-            )
-            n.set_urgency(notify2.URGENCY_NORMAL)
-            n.set_timeout(10000)
-            n.show()
+            notification.message = f"{email_datetime.astimezone().strftime('%a, %b %-d, %H:%M:%S')}: {code}"
         else:
-            n.update(notification_title, "No code found in the email body.")
-            n.set_urgency(notify2.URGENCY_NORMAL)
-            n.set_timeout(2000)
-            n.show()
+            notification.message = "No code found in the email body."
+
+        notification.send()

@@ -3,7 +3,7 @@ pkgs.mkShell {
   packages = [
     pkgs.python3
     pkgs.python3Packages.python-dotenv
-    pkgs.python3Packages.notify2
+    pkgs.python3Packages.notify-py
     pkgs.python3Packages.pyclip
   ];
 
