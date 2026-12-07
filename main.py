@@ -17,6 +17,14 @@ IMAP_SERVER = getenv("IMAP_SERVER")
 SEARCH_SUBJECT = "account verification code"
 
 
+def send_notification(message):
+    notification = Notify()
+    notification.title = "Teams Code"
+    notification.icon = "icon.png"
+    notification.message = message
+    notification.send()
+
+
 def get_latest_email_body_by_subject(username, password, server, subject):
     """
     Connects to an IMAP server, finds the latest email with a specific subject,
@@ -41,7 +49,7 @@ def get_latest_email_body_by_subject(username, password, server, subject):
         status, messages = mail.search(None, f'(SUBJECT "{subject}")')
 
         if status != "OK":
-            print("No messages found!")
+            send_notification("Email search failed.")
             return None
 
         # The 'messages' variable contains a list of email IDs
@@ -62,7 +70,7 @@ def get_latest_email_body_by_subject(username, password, server, subject):
         status, msg_data = mail.fetch(latest_email_id, "(RFC822)")
 
         if status != "OK":
-            print("Failed to fetch email.")
+            send_notification("Failed to fetch email.")
             return None
 
         for response_part in msg_data:
@@ -91,22 +99,21 @@ def get_latest_email_body_by_subject(username, password, server, subject):
                                 email_body = part.get_payload(decode=True).decode()
                                 break  # Stop after finding the first plain text part
                             except Exception as e:
-                                print(f"Could not decode part: {e}")
+                                send_notification(f"Could not decode part: {e}")
                 else:
                     # If it's not multipart, the payload is the body
                     try:
                         email_body = msg.get_payload(decode=True).decode()
                     except Exception as e:
-                        print(f"Could not decode payload: {e}")
+                        send_notification(f"Could not decode payload: {e}")
 
                 return email_body, email_datetime
 
     except imaplib.IMAP4.error as e:
-        print(f"IMAP Error: {e}")
-        print("Login failed. Please check your username and App Password.")
+        send_notification(f"IMAP Error: {e}\nIf login failed, check your username and App Password.")
         return None
     except Exception as e:
-        print(f"An unexpected error occurred: {e}")
+        send_notification(f"An unexpected error occurred: {e}")
         return None
     finally:
         # Always logout and close the connection
@@ -117,21 +124,18 @@ def get_latest_email_body_by_subject(username, password, server, subject):
 
 # --- Main Execution ---
 if __name__ == "__main__":
-    notification = Notify()
-    notification.title = "Teams Code"
-    notification.message = "Fetching code..."
-    notification.icon = "icon.png"
-    notification.send()
-    body, email_datetime = get_latest_email_body_by_subject(
+    send_notification("Fetching code...")
+    result = get_latest_email_body_by_subject(
         USERNAME, IMAP_PASSWORD, IMAP_SERVER, SEARCH_SUBJECT
     )
+    if result is None:
+        raise SystemExit
+    body, email_datetime = result
     if body:
         match = re.search(r"Account verification code:\s*(\d+)\s", body)
         if match:
             code = match.group(1)
             pyclip.copy(code)
-            notification.message = f"{email_datetime.astimezone().strftime('%a, %b %-d, %H:%M:%S')}: {code}"
+            send_notification(f"{email_datetime.astimezone().strftime('%a, %b %-d, %H:%M:%S')}: {code}")
         else:
-            notification.message = "No code found in the email body."
-
-        notification.send()
+            send_notification("No code found in the email body.")
